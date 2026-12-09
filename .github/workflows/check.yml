@@ -26,7 +26,21 @@ jobs:
           # bin/check reads whitespace in every commit since the pull request's base or the push's previous head.
           fetch-depth: 0
           persist-credentials: false
+      # setup-node's lts/* can lag nodejs.org when a new major turns LTS; see
+      # docs/foundation/engineering-policy.md#runtime-and-toolchain-versions.
+      - name: Find the newest Node LTS on nodejs.org
+        id: node
+        shell: bash
+        run: |
+          version=$(curl -fsSL --retry 3 https://nodejs.org/dist/index.json |
+            jq -er '[.[] | select(.lts) | .version | ltrimstr("v")] | max_by(split(".") | map(tonumber))')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.node.outputs.version }}
       - name: Install ShellCheck
         run: sudo apt-get update && sudo apt-get install --yes shellcheck
+      - name: Install application dependencies
+        run: bin/setup-application
       - name: Check repository
         run: bin/check --full

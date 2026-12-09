@@ -1,0 +1,23 @@
+#!/bin/sh
+# Application checks, which bin/check --full runs after the foundation checks:
+# the Node version, the tests, a syntax check of every script, and ShellCheck.
+# Each names its files, so nested worktrees and temporary copies stay out.
+set -eu
+cd "$(dirname "$0")/.."
+required=$(sed -n 's/^ *"node": ">=\([0-9][0-9]*\)".*/\1/p' package.json)
+found=$(node --version)
+major=${found#v}
+major=${major%%.*}
+if [ "$major" -lt "$required" ]; then
+    echo "bin/check-application: Node $found is older than the required $required; select the latest Node LTS." >&2
+    exit 1
+fi
+if [ ! -d node_modules ]; then
+    echo 'bin/check-application: node_modules is missing; run bin/setup-application.' >&2
+    exit 1
+fi
+node --test tests/*.test.js
+for file in app.js db/*.js lib/*.js routes/*.js scripts/*.js tests/*.js; do
+    node --check "$file"
+done
+shellcheck bin/check-application bin/deploy bin/setup-application ops/install-service.sh
