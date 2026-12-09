@@ -57,4 +57,5 @@ hand-written pages to bypass failed checks.
   and knowledge search policy.
 - [Development workflow](development-workflow.md): this project's setup,
   checks, versions, and deployment.
+- [Deployment](deployment.md): the live site, its deploys, and its database.
 - [Git remotes](git-remotes.md): the primary remote and fresh-clone setup.

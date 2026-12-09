@@ -13,16 +13,18 @@ the materials that make them, whichever takes fewer inventory slots.
   the list and shows the smallest stash that covers it.
 - Create, edit, and delete items and recipes.
 
-Express 5 serves EJS pages from a SQLite database. Item data comes from the
+Express 5 serves EJS pages from a SQLite database through Node's built-in
+`node:sqlite`. Item data comes from the
 [ARC Raiders Wiki](https://arcraiders.wiki/).
 
 ## Development
 
 ```sh
-bin/setup      # tools, Git hooks, and search index
+bin/setup      # tools, Git hooks, search index, and npm dependencies
 npm start      # http://localhost:3000
 bin/check      # repository checks
 ```
 
-The [development workflow](docs/development-workflow.md) covers checks,
-runtime versions, and deployment.
+The [development workflow](docs/development-workflow.md) covers checks and
+runtime versions, and [deployment](docs/deployment.md) covers the live site
+at https://arclab.jubishop.com.

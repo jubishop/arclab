@@ -25,19 +25,23 @@ it before running `direnv allow`; search does not need it.
 
 ## Checks
 
-Follow the [check schedule](foundation/engineering-policy.md#checks). The
-application has no automated checks yet, so it has no
-`bin/check-application`, and `bin/check --full` runs only the foundation
-checks.
+Follow the [check schedule](foundation/engineering-policy.md#checks).
+`bin/check --full` also runs `bin/check-application`: the Node version check,
+the `node:test` tests in `tests/`, which run the app against a temporary copy
+of `db/arclab.db`, a syntax check of every script, and ShellCheck. CI runs
+`bin/check --full` with the newest Node LTS. `bin/setup-application` runs
+`npm ci`.
 
 ## Runtime and toolchain versions
 
-The application runs on Node, with no minimum declared yet. Install its
-dependencies with `npm install`.
+The application needs Node 24 or later, declared in `package.json`'s
+`engines`, for `node:sqlite`; use the newest LTS. Production runs the VPS's
+shared latest-LTS runtime.
 
 ## Deployment
 
-Nothing deploys yet; the app runs locally with `npm start`.
+Pushes don't deploy; run `bin/deploy origin/main` after a change that affects
+behavior, as [deployment](deployment.md) describes.
 
 ## Project Starter
 

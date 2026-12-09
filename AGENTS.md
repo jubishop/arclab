@@ -40,3 +40,12 @@ comes from https://arcraiders.wiki/ through the scrapers in `scripts/`; pass
 
 Run the app with `npm start` at http://localhost:3000, and test the UI in
 Safari.
+
+Push every change, production code included, straight to `main` once its
+checks pass; use a pull request only when it helps, such as to keep
+concurrent work apart. The user chose this for this hobby app on December 9,
+2026, over the home rule's pull requests for production code.
+
+Production's database is canonical, and `db/arclab.db` is only the
+development copy and seed; [deployment](docs/deployment.md) covers deploys
+and the database.
