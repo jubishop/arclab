@@ -10,6 +10,11 @@ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'arclab-test-'));
 const dbPath = path.join(tempDir, 'arclab.db');
 fs.copyFileSync(path.join(root, 'db', 'arclab.db'), dbPath);
 process.env.ARCLAB_DB = dbPath;
+// Images the server's weekly import downloads live outside the release.
+const imagesDir = path.join(tempDir, 'images');
+fs.mkdirSync(imagesDir);
+fs.writeFileSync(path.join(imagesDir, 'downloaded.webp'), 'webp bytes');
+process.env.ARCLAB_IMAGES_DIR = imagesDir;
 
 const app = require('../app');
 const db = require('../db/database');
@@ -67,6 +72,24 @@ test('serves every page', async () => {
     const response = await fetch(base + page);
     assert.equal(response.status, 200, page);
   }
+});
+
+test('serves images from ARCLAB_IMAGES_DIR beside the release\'s own', async () => {
+  const downloaded = await fetch(`${base}/images/items/downloaded.webp`);
+  assert.equal(downloaded.status, 200);
+  assert.equal(await downloaded.text(), 'webp bytes');
+  const shipped = db.getAllItems().find(i => i.image_path);
+  assert.equal((await fetch(base + shipped.image_path)).status, 200);
+});
+
+test('says when the game data was last checked, and warns once it is stale', async () => {
+  db.setGameDataCheckedAt(new Date());
+  let html = await (await fetch(base + '/')).text();
+  assert.match(html, /Game data checked [A-Z][a-z]{2} \d{1,2}, \d{4}/);
+  assert.doesNotMatch(html, /class="stale"/);
+  db.setGameDataCheckedAt(new Date(Date.now() - 20 * 24 * 60 * 60 * 1000));
+  html = await (await fetch(base + '/stash')).text();
+  assert.match(html, /class="stale"/);
 });
 
 test('saves the stash the planner posts as JSON', async () => {

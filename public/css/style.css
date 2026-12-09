@@ -1377,3 +1377,20 @@ button.add-item-cell {
   text-align: center;
   border-radius: 8px;
 }
+
+.site-footer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 2rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.site-footer a {
+  color: inherit;
+}
+
+.site-footer .stale {
+  color: #ecc94b;
+}

@@ -1,0 +1,12 @@
+[Unit]
+Description=Weekly ARC Lab game data import
+
+[Timer]
+# The game patches about weekly, usually early in the week, and the wiki
+# catches up within a day or two.
+OnCalendar=Thu *-*-* 11:00:00 UTC
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

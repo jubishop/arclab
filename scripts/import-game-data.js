@@ -24,7 +24,8 @@
  *   --refresh    ignore cached responses
  *   --offline    use only cached responses, and skip images
  *   --no-images  skip downloading images for items that lack one
- * ARCLAB_DB names the database to update, else db/arclab.db.
+ * ARCLAB_DB names the database to update, else db/arclab.db. ARCLAB_IMAGES_DIR
+ * and ARCLAB_CACHE_DIR move downloaded images and cached responses.
  */
 
 const crypto = require('node:crypto');
@@ -32,8 +33,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const CACHE_DIR = path.join(ROOT, '.cache', 'game-data');
-const IMAGES_DIR = path.join(ROOT, 'public', 'images', 'items');
+const CACHE_DIR = process.env.ARCLAB_CACHE_DIR || path.join(ROOT, '.cache', 'game-data');
+// The release's images; ARCLAB_IMAGES_DIR, which the app also serves, takes
+// new downloads where the release is read-only, as on the server.
+const RELEASE_IMAGES_DIR = path.join(ROOT, 'public', 'images', 'items');
+const IMAGES_DIR = process.env.ARCLAB_IMAGES_DIR || RELEASE_IMAGES_DIR;
 const WIKI_API = 'https://arcraiders.wiki/w/api.php';
 const TRACKER_ITEMS = 'https://arctracker.io/api/items';
 const USER_AGENT = 'arclab-data-import/1.0';
@@ -596,6 +600,10 @@ function applyGameData(database, data, { dryRun = false } = {}) {
         summary.gunsFlagged.push(row.name);
       }
     }
+    database.prepare(`
+      INSERT INTO meta (key, value) VALUES ('game_data_checked_at', ?)
+      ON CONFLICT (key) DO UPDATE SET value = excluded.value
+    `).run(new Date().toISOString());
     database.exec(dryRun ? 'ROLLBACK' : 'COMMIT');
   } catch (err) {
     database.exec('ROLLBACK');
@@ -683,7 +691,9 @@ async function fetchSources(options) {
 // An item's file takes the wiki image's name, which several items can share
 // (every blueprint has the same image); a gun's takes the gun's name.
 async function syncImages(database, data, options) {
-  const fileExists = imagePath => imagePath && fs.existsSync(path.join(ROOT, 'public', imagePath));
+  const imageFileExists = filename =>
+    fs.existsSync(path.join(RELEASE_IMAGES_DIR, filename)) || fs.existsSync(path.join(IMAGES_DIR, filename));
+  const fileExists = imagePath => imagePath && imageFileExists(path.basename(imagePath));
   const wanted = [];
   for (const [table, records] of [['items', data.items], ['guns', data.guns]]) {
     for (const record of records.values()) {
@@ -715,10 +725,9 @@ async function syncImages(database, data, options) {
     if (!url) { missing.push(file); continue; }
     const extension = (url.match(/\.(webp|png|jpe?g|gif)$/i)?.[1] || 'webp').toLowerCase();
     const filename = `${slug}.${extension}`;
-    const target = path.join(IMAGES_DIR, filename);
-    if (!fs.existsSync(target)) {
+    if (!imageFileExists(filename)) {
       const response = await politeFetch(url, IMAGE_DELAY_MS);
-      fs.writeFileSync(target, Buffer.from(await response.arrayBuffer()));
+      fs.writeFileSync(path.join(IMAGES_DIR, filename), Buffer.from(await response.arrayBuffer()));
       downloaded++;
     }
     database.prepare(`UPDATE ${table} SET image_path = ? WHERE id = ?`).run(`/images/items/${filename}`, id);

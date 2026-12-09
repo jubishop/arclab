@@ -131,6 +131,14 @@ test('init adds the new columns and enum rows to an older database', () => {
   assert.ok(db.db.prepare('SELECT 1 FROM categories WHERE id = 16').get());
 });
 
+test('records when the game data was last checked, except on a dry run', () => {
+  const checkedAt = db.getGameDataCheckedAt();
+  assert.ok(Date.now() - checkedAt.getTime() < 60_000);
+  db.db.exec("UPDATE meta SET value = '2026-01-01T00:00:00.000Z' WHERE key = 'game_data_checked_at'");
+  applyGameData(db.db, data, { dryRun: true });
+  assert.equal(db.getGameDataCheckedAt().toISOString(), '2026-01-01T00:00:00.000Z');
+});
+
 test('updates existing items in place by name and keeps their IDs', () => {
   assert.equal(row('Metal Parts').id, 1);
   assert.equal(row('Metal Parts').sell_value, 10);

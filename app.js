@@ -16,11 +16,21 @@ app.disable('x-powered-by');
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+// Item images the server's weekly import downloaded after this release.
+if (process.env.ARCLAB_IMAGES_DIR) {
+  app.use('/images/items', express.static(process.env.ARCLAB_IMAGES_DIR));
+}
 
 // Every view reads these: the page title and the nav section to highlight.
 app.use((req, res, next) => {
   res.locals.title = null;
   res.locals.section = null;
+  // The weekly import refreshes the data; two missed runs mark it stale.
+  const checkedAt = db.getGameDataCheckedAt();
+  res.locals.gameData = checkedAt && {
+    checked: checkedAt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' }),
+    stale: Date.now() - checkedAt.getTime() > 15 * 24 * 60 * 60 * 1000
+  };
   next();
 });
 

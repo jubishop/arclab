@@ -8,7 +8,8 @@ const dbPath = process.env.ARCLAB_DB || path.join(__dirname, 'arclab.db');
 if (process.env.ARCLAB_DB && !fs.existsSync(dbPath)) {
   throw new Error(`ARCLAB_DB names ${dbPath}, which does not exist.`);
 }
-const db = new DatabaseSync(dbPath, { enableForeignKeyConstraints: true });
+// The timeout lets requests wait out the weekly import's write transaction.
+const db = new DatabaseSync(dbPath, { enableForeignKeyConstraints: true, timeout: 5000 });
 
 // Wrap fn so each call runs in one transaction, rolled back if fn throws.
 function transaction(fn) {
@@ -143,6 +144,19 @@ function init() {
       insert.run(id, name);
     }
   }
+}
+
+// When scripts/import-game-data.js last finished an import, or null.
+function getGameDataCheckedAt() {
+  const row = db.prepare("SELECT value FROM meta WHERE key = 'game_data_checked_at'").get();
+  return row ? new Date(row.value) : null;
+}
+
+function setGameDataCheckedAt(date) {
+  db.prepare(`
+    INSERT INTO meta (key, value) VALUES ('game_data_checked_at', ?)
+    ON CONFLICT (key) DO UPDATE SET value = excluded.value
+  `).run(date.toISOString());
 }
 
 // Get all items with category info
@@ -490,6 +504,8 @@ module.exports = {
   Rarity,
   RarityNames,
   RARITIES,
+  getGameDataCheckedAt,
+  setGameDataCheckedAt,
   getAllItems,
   getItemById,
   getRecipeByItemId,

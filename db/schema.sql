@@ -120,6 +120,12 @@ CREATE TABLE IF NOT EXISTS item_uses (
 );
 CREATE INDEX IF NOT EXISTS idx_item_uses_item_id ON item_uses(item_id);
 
+-- Single values, such as when the game data was last checked
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 -- Stash configuration (global singleton)
 CREATE TABLE IF NOT EXISTS stash_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

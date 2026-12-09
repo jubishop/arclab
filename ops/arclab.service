@@ -16,6 +16,8 @@ Environment=HOST=127.0.0.1
 Environment=PORT=3080
 # The database and its SQLite journal are the only files the app writes.
 Environment=ARCLAB_DB=/var/lib/arclab/arclab.db
+# Item images arclab-import.service downloaded after the release was built.
+Environment=ARCLAB_IMAGES_DIR=/var/lib/arclab/images/items
 StateDirectory=arclab
 StateDirectoryMode=0700
 UMask=0077
