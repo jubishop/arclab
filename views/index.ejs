@@ -1,116 +1,116 @@
 <%- include('partials/header') %>
 
 <div class="container">
-  <div class="tabs">
-    <button class="tab active" data-tab="items">Items</button>
-    <button class="tab" data-tab="guns">Guns</button>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="items" role="tab">Items<span class="count"><%= items.length %></span></button>
+    <button class="tab" data-tab="guns" role="tab">Guns<span class="count"><%= guns.length %></span></button>
   </div>
 
   <div class="filter-container">
-    <input type="text" id="filter" placeholder="Filter..." autofocus>
+    <input type="search" id="filter" placeholder="Filter by name, category, or rarity" aria-label="Filter" autocomplete="off" autofocus>
   </div>
 
-  <!-- Items Tab -->
-  <div id="items-tab" class="tab-content active">
+  <div id="items-tab" class="tab-content active" role="tabpanel">
     <% if (items.length === 0) { %>
       <p class="empty-state">No items yet. <a href="/items/new">Add your first item</a>.</p>
     <% } else { %>
-      <table id="items-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Category</th>
-            <th>Stack Size</th>
-            <th>Craftable</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% items.forEach(item => { %>
+      <div class="table-scroll">
+        <table id="items-table">
+          <thead>
             <tr>
-              <td>
-                <a href="/items/<%= item.id %>">
-                  <% if (item.image_path) { %>
-                    <img src="<%= item.image_path %>" alt="<%= item.name %>" class="item-thumbnail">
-                  <% } %>
-                  <%= item.name %>
-                </a>
-              </td>
-              <td><span class="category-badge <%= item.category.replace(/ /g, '-') %>"><%= item.category %></span></td>
-              <td><%= item.stack_size %></td>
-              <td><%= item.is_craftable ? 'Yes' : 'No' %></td>
+              <th>Name</th>
+              <th>Category</th>
+              <th class="hide-sm">Rarity</th>
+              <th class="num">Stack</th>
+              <th class="hide-sm">Craftable</th>
             </tr>
-          <% }) %>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            <% items.forEach(item => { %>
+              <tr data-search="<%= [item.name, item.category, item.rarity].filter(Boolean).join(' ').toLowerCase() %>">
+                <td>
+                  <a href="/items/<%= item.id %>" class="item-link">
+                    <% if (item.image_path) { %>
+                      <img src="<%= item.image_path %>" alt="" class="item-thumbnail" loading="lazy">
+                    <% } %>
+                    <span><%= item.name %></span>
+                  </a>
+                </td>
+                <td><span class="category-badge <%= item.category.replace(/ /g, '-') %>"><%= item.category %></span></td>
+                <td class="hide-sm">
+                  <% if (item.rarity) { %><span class="rarity-badge rarity-<%= item.rarity.toLowerCase() %>"><%= item.rarity %></span><% } %>
+                </td>
+                <td class="num"><%= item.stack_size %></td>
+                <td class="hide-sm"><%= item.is_craftable ? 'Yes' : 'No' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
     <% } %>
   </div>
 
-  <!-- Guns Tab -->
-  <div id="guns-tab" class="tab-content">
+  <div id="guns-tab" class="tab-content" role="tabpanel">
     <% if (guns.length === 0) { %>
-      <p class="empty-state">No guns in database.</p>
+      <p class="empty-state">No guns yet.</p>
     <% } else { %>
-      <table id="guns-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Rarity</th>
-            <th>Levels</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% guns.forEach(gun => { %>
+      <div class="table-scroll">
+        <table id="guns-table">
+          <thead>
             <tr>
-              <td>
-                <a href="/guns/<%= gun.id %>" class="gun-link">
-                  <% if (gun.image_path) { %>
-                    <img src="<%= gun.image_path %>" alt="<%= gun.name %>" class="item-thumbnail">
-                  <% } %>
-                  <%= gun.name %>
-                </a>
-              </td>
-              <td><span class="rarity-badge rarity-<%= gun.rarity ? gun.rarity.toLowerCase() : 'common' %>"><%= gun.rarity || 'Unknown' %></span></td>
-              <td><%= gun.level_count %></td>
+              <th>Name</th>
+              <th>Rarity</th>
+              <th class="num">Levels</th>
             </tr>
-          <% }) %>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            <% guns.forEach(gun => { %>
+              <tr data-search="<%= [gun.name, gun.rarity].filter(Boolean).join(' ').toLowerCase() %>">
+                <td>
+                  <a href="/guns/<%= gun.id %>" class="item-link">
+                    <% if (gun.image_path) { %>
+                      <img src="<%= gun.image_path %>" alt="" class="item-thumbnail" loading="lazy">
+                    <% } %>
+                    <span><%= gun.name %></span>
+                  </a>
+                </td>
+                <td>
+                  <% if (gun.rarity) { %><span class="rarity-badge rarity-<%= gun.rarity.toLowerCase() %>"><%= gun.rarity %></span><% } %>
+                </td>
+                <td class="num"><%= gun.level_count %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
     <% } %>
   </div>
 
-  <p id="no-results" class="empty-state" style="display: none;">No results match your filter.</p>
+  <p id="no-results" class="empty-state" hidden>Nothing matches your filter.</p>
 </div>
 
 <script>
-  // Tab switching
   const tabs = document.querySelectorAll('.tab');
   const tabContents = document.querySelectorAll('.tab-content');
   const filterInput = document.getElementById('filter');
   const noResults = document.getElementById('no-results');
   let visibleRows = [];
-  let activeTab = localStorage.getItem('activeTab') || 'items';
+  let activeTab = localStorage.getItem('activeTab') === 'guns' ? 'guns' : 'items';
 
-  function matchesFilter(text, terms) {
-    return terms.every(term => text.includes(term));
-  }
-
+  // Show the active tab's rows that contain every typed word.
   function applyFilter() {
-    const terms = filterInput.value.toLowerCase().split(/\s+/).filter(t => t);
+    const terms = filterInput.value.toLowerCase().split(/\s+/).filter(Boolean);
     const table = document.getElementById(activeTab + '-table');
-    if (!table) return;
-
-    const rows = table.querySelectorAll('tbody tr');
     visibleRows = [];
-
-    rows.forEach(row => {
-      const name = row.cells[0].textContent.toLowerCase();
-      const matches = terms.length === 0 || matchesFilter(name, terms);
-      row.style.display = matches ? '' : 'none';
+    if (!table) return;
+    table.querySelectorAll('tbody tr').forEach(row => {
+      const matches = terms.every(term => row.dataset.search.includes(term));
+      row.hidden = !matches;
       if (matches) visibleRows.push(row);
     });
-
-    noResults.style.display = visibleRows.length === 0 && terms.length > 0 ? '' : 'none';
-    table.style.display = visibleRows.length === 0 && terms.length > 0 ? 'none' : '';
+    const empty = visibleRows.length === 0 && terms.length > 0;
+    noResults.hidden = !empty;
+    table.closest('.table-scroll').hidden = empty;
   }
 
   function switchTab(tabName) {
@@ -118,25 +118,18 @@
     tabContents.forEach(tc => tc.classList.toggle('active', tc.id === tabName + '-tab'));
     activeTab = tabName;
     localStorage.setItem('activeTab', tabName);
-    filterInput.placeholder = tabName === 'items' ? 'Filter items...' : 'Filter guns...';
     applyFilter();
   }
 
-  // Initialize
-  switchTab(activeTab);
-
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => switchTab(tab.dataset.tab));
-  });
-
+  tabs.forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
   filterInput.addEventListener('input', applyFilter);
-
-  filterInput.addEventListener('keydown', function(e) {
+  // Enter opens the only match.
+  filterInput.addEventListener('keydown', e => {
     if (e.key === 'Enter' && visibleRows.length === 1) {
-      const link = visibleRows[0].querySelector('a');
-      if (link) window.location.href = link.href;
+      window.location.href = visibleRows[0].querySelector('a').href;
     }
   });
+  switchTab(activeTab);
 </script>
 
 <%- include('partials/footer') %>

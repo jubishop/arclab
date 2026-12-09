@@ -5,7 +5,7 @@
     <h1><%= item.name %></h1>
     <div class="actions">
       <a href="/items/<%= item.id %>/edit" class="btn">Edit</a>
-      <form action="/items/<%= item.id %>/delete" method="POST" style="display:inline" onsubmit="return confirm('Delete this item?')">
+      <form action="/items/<%= item.id %>/delete" method="POST" onsubmit="return confirm('Delete this item?')">
         <button type="submit" class="btn btn-danger">Delete</button>
       </form>
     </div>
@@ -22,55 +22,33 @@
       <% if (item.rarity) { %>
         <p><strong>Rarity:</strong> <span class="rarity-badge rarity-<%= item.rarity.toLowerCase() %>"><%= item.rarity %></span></p>
       <% } %>
-      <p><strong>Stack Size:</strong> <%= item.stack_size %></p>
+      <p><strong>Stack size:</strong> <%= item.stack_size %></p>
     </div>
   </div>
-
-  <% if (usedIn && usedIn.length > 0) { %>
-    <div class="used-in-section">
-      <h2>Used In</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>Category</th>
-            <th>Quantity Needed</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% usedIn.forEach(u => { %>
-            <tr>
-              <td><a href="/items/<%= u.id %>"><%= u.name %></a></td>
-              <td><span class="category-badge <%= u.category.replace(/ /g, '-') %>"><%= u.category %></span></td>
-              <td><%= u.quantity %></td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    </div>
-  <% } %>
 
   <% if (recipe.length > 0) { %>
     <div class="recipe-section">
       <h2>Crafting Recipe</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Material</th>
-            <th>Quantity</th>
-            <th>Stack Size</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% recipe.forEach(r => { %>
+      <div class="table-scroll">
+        <table>
+          <thead>
             <tr>
-              <td><a href="/items/<%= r.material_id %>"><%= r.material_name %></a></td>
-              <td><%= r.quantity %></td>
-              <td><%= r.material_stack_size %></td>
+              <th>Material</th>
+              <th class="num">Quantity</th>
+              <th class="num">Stack size</th>
             </tr>
-          <% }) %>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            <% recipe.forEach(r => { %>
+              <tr>
+                <td><a href="/items/<%= r.material_id %>"><%= r.material_name %></a></td>
+                <td class="num"><%= r.quantity %></td>
+                <td class="num"><%= r.material_stack_size %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <% if (inventoryAnalysis) { %>
@@ -80,16 +58,42 @@
           <p class="recommendation"><%= inventoryAnalysis.message %></p>
           <div class="analysis-details">
             <p><strong>Slots per crafted item:</strong> <%= inventoryAnalysis.slotsPerItem %></p>
-            <p><strong>Slots for materials (per craft):</strong> <%= inventoryAnalysis.slotsForMaterials %></p>
+            <p><strong>Slots for its materials:</strong> <%= inventoryAnalysis.slotsForMaterials %></p>
           </div>
         </div>
       </div>
     <% } %>
   <% } else { %>
-    <p class="base-item">This is a base item (not craftable).</p>
+    <p class="base-item">Not craftable.</p>
   <% } %>
 
-  <p><a href="/">&larr; Back to all items</a></p>
+  <% if (usedIn.length > 0) { %>
+    <div class="used-in-section">
+      <h2>Used In</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="hide-sm">Category</th>
+              <th class="num">Needed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% usedIn.forEach(u => { %>
+              <tr>
+                <td><a href="/items/<%= u.id %>"><%= u.name %></a></td>
+                <td class="hide-sm"><span class="category-badge <%= u.category.replace(/ /g, '-') %>"><%= u.category %></span></td>
+                <td class="num"><%= u.quantity %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+
+  <p class="back-link"><a href="/">&larr; Back to all items</a></p>
 </div>
 
 <%- include('../partials/footer') %>

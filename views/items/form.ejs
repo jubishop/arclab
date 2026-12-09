@@ -1,0 +1,83 @@
+<%- include('../partials/header') %>
+
+<div class="container">
+  <h1><%= title %></h1>
+
+  <% if (error) { %>
+    <div class="error"><%= error %></div>
+  <% } %>
+
+  <form action="<%= item ? `/items/${item.id}` : '/items' %>" method="POST">
+    <div class="form-group">
+      <label for="name">Name</label>
+      <input type="text" id="name" name="name" value="<%= item ? item.name : '' %>" required>
+    </div>
+
+    <div class="form-group">
+      <label for="category">Category</label>
+      <select id="category" name="category" required>
+        <% if (!item) { %><option value="">Select a category</option><% } %>
+        <% categories.forEach(cat => { %>
+          <option value="<%= cat.id %>" <%= item && cat.id === item.category_id ? 'selected' : '' %>><%= cat.name %></option>
+        <% }) %>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="stack_size">Stack size</label>
+      <input type="number" id="stack_size" name="stack_size" min="1" value="<%= item ? item.stack_size : 1 %>" required>
+    </div>
+
+    <div class="recipe-section">
+      <h3>Crafting recipe</h3>
+      <p class="help-text">Leave empty for an item that can't be crafted.</p>
+      <div id="materials-container"></div>
+      <button type="button" id="add-material" class="btn btn-secondary">+ Add material</button>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><%= item ? 'Save changes' : 'Create item' %></button>
+      <a href="<%= item ? `/items/${item.id}` : '/' %>" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  const craftingMaterials = <%- JSON.stringify(craftingMaterials).replace(/</g, '\\u003c') %>;
+  const existingRecipe = <%- JSON.stringify(recipe.map(r => ({ id: r.material_id, quantity: r.quantity }))) %>;
+  const container = document.getElementById('materials-container');
+
+  function addMaterialRow(materialId, quantity) {
+    const row = document.createElement('div');
+    row.className = 'material-row';
+
+    const select = document.createElement('select');
+    select.name = 'material_ids';
+    select.required = true;
+    select.setAttribute('aria-label', 'Material');
+    select.add(new Option('Select material', ''));
+    craftingMaterials.forEach(m => select.add(new Option(m.name, m.id, false, m.id === materialId)));
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.name = 'quantities';
+    input.min = 1;
+    input.value = quantity || 1;
+    input.required = true;
+    input.setAttribute('aria-label', 'Quantity');
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn btn-danger';
+    remove.textContent = 'Remove';
+    remove.addEventListener('click', () => row.remove());
+
+    row.append(select, input, remove);
+    container.appendChild(row);
+  }
+
+  document.getElementById('add-material').addEventListener('click', () => addMaterialRow());
+  existingRecipe.forEach(r => addMaterialRow(r.id, r.quantity));
+</script>
+
+<%- include('../partials/footer') %>

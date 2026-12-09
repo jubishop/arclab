@@ -1,3 +1,18 @@
+/* ==========================================
+   Base
+   ========================================== */
+:root {
+  --bg: #1a1a2e;
+  --panel: #16213e;
+  --panel-deep: #0f1a2e;
+  --border: #0f3460;
+  --accent: #e94560;
+  --link: #4fc3f7;
+  --text: #eee;
+  --muted: #8a93a6;
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -6,13 +21,14 @@
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: #1a1a2e;
-  color: #eee;
+  background: var(--bg);
+  color: var(--text);
   line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
 }
 
 a {
-  color: #4fc3f7;
+  color: var(--link);
   text-decoration: none;
 }
 
@@ -20,28 +36,61 @@ a:hover {
   text-decoration: underline;
 }
 
-header {
-  background: #16213e;
-  padding: 1rem 2rem;
-  border-bottom: 1px solid #0f3460;
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
 }
 
-nav {
+/* Header */
+.site-header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 2rem;
+}
+
+.site-header nav {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem 1.5rem;
   max-width: 1200px;
   margin: 0 auto;
 }
 
 .logo {
   font-size: 1.5rem;
-  font-weight: bold;
-  color: #e94560;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.02em;
 }
 
 .logo:hover {
   text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  flex-wrap: wrap;
+}
+
+.nav-links a:not(.btn) {
+  color: var(--muted);
+  font-weight: 500;
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.nav-links a:not(.btn):hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.nav-links a.active {
+  color: #fff;
+  border-bottom-color: var(--link);
 }
 
 main {
@@ -51,7 +100,7 @@ main {
 }
 
 .container {
-  background: #16213e;
+  background: var(--panel);
   padding: 2rem;
   border-radius: 8px;
 }
@@ -59,6 +108,7 @@ main {
 h1 {
   margin-bottom: 1.5rem;
   color: #fff;
+  line-height: 1.2;
 }
 
 h2 {
@@ -75,12 +125,15 @@ h3 {
 .btn {
   display: inline-block;
   padding: 0.5rem 1rem;
-  background: #0f3460;
+  background: var(--border);
   color: #fff;
   border: none;
   border-radius: 4px;
   cursor: pointer;
+  font: inherit;
   font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 .btn:hover {
@@ -89,7 +142,7 @@ h3 {
 }
 
 .btn-primary {
-  background: #e94560;
+  background: var(--accent);
 }
 
 .btn-primary:hover {
@@ -113,6 +166,15 @@ h3 {
 }
 
 /* Tables */
+.table-scroll {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.table-scroll table {
+  margin: 0;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -120,30 +182,50 @@ table {
 }
 
 th, td {
-  padding: 0.75rem;
+  padding: 0.6rem 0.75rem;
   text-align: left;
-  border-bottom: 1px solid #0f3460;
+  border-bottom: 1px solid var(--border);
 }
 
 th {
-  background: #0f3460;
+  background: var(--border);
   color: #fff;
+  white-space: nowrap;
 }
 
-tr:hover {
+td.num, th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tbody tr:hover {
   background: #1a3a5e;
 }
 
+.item-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.item-thumbnail {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 /* Category badges */
-.category-badge {
+.category-badge,
+.rarity-badge {
   display: inline-block;
-  padding: 0.25rem 0.5rem;
+  padding: 0.15rem 0.5rem;
   border-radius: 4px;
   font-size: 0.8rem;
   font-weight: 500;
+  white-space: nowrap;
 }
 
-/* Category colors */
 .Basic-Material { background: #2b5329; }
 .Topside-Material { background: #3d5a3d; }
 .Advanced-Material { background: #4a6a4a; }
@@ -153,17 +235,14 @@ tr:hover {
 .Augment { background: #285e61; }
 .Ammunition { background: #7b341e; }
 .Shield { background: #2c5282; }
-.Weapon { background: #744210; }
 .Modification { background: #5a4a10; }
 .Trinket { background: #8b4513; }
 .Misc { background: #4a5568; }
+.Recyclable { background: #3f4a5c; }
+.Nature { background: #46602a; }
 
 /* Rarity badges */
 .rarity-badge {
-  display: inline-block;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.8rem;
   font-weight: 600;
 }
 
@@ -199,26 +278,38 @@ tr:hover {
 
 label {
   display: block;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.4rem;
   color: #ccc;
 }
 
 input[type="text"],
 input[type="number"],
+input[type="search"],
 select {
   width: 100%;
-  padding: 0.5rem;
-  background: #1a1a2e;
-  border: 1px solid #0f3460;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
   border-radius: 4px;
   color: #fff;
+  font: inherit;
   font-size: 1rem;
+}
+
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%238a93a6' stroke-width='2' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
 }
 
 input:focus,
 select:focus {
   outline: none;
-  border-color: #4fc3f7;
+  border-color: var(--link);
 }
 
 .form-actions {
@@ -227,15 +318,8 @@ select:focus {
   gap: 1rem;
 }
 
-/* Recipe section */
-.recipe-section {
-  margin-top: 2rem;
-  padding-top: 1rem;
-  border-top: 1px solid #0f3460;
-}
-
 .help-text {
-  color: #888;
+  color: var(--muted);
   font-size: 0.9rem;
   margin-bottom: 1rem;
 }
@@ -248,12 +332,13 @@ select:focus {
 }
 
 .material-row select {
-  flex: 2;
+  flex: 1;
+  min-width: 0;
 }
 
 .material-row input[type="number"] {
-  flex: 1;
-  max-width: 100px;
+  width: 5.5rem;
+  flex-shrink: 0;
 }
 
 .material-row .btn {
@@ -264,17 +349,33 @@ select:focus {
   margin-top: 0.5rem;
 }
 
-/* Item details */
+/* Sections on detail and form pages */
+.recipe-section,
+.used-in-section,
+.inventory-analysis,
+.gun-levels-section {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Item and gun details */
 .item-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 1rem;
   margin-bottom: 1.5rem;
+}
+
+.item-header h1 {
+  margin-bottom: 0;
 }
 
 .item-details {
   display: flex;
-  gap: 2rem;
+  gap: 1.5rem;
   align-items: flex-start;
 }
 
@@ -283,19 +384,17 @@ select:focus {
 }
 
 .item-image img {
-  max-width: 128px;
-  max-height: 128px;
+  display: block;
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
   border-radius: 8px;
-  background: #0f1a2e;
+  background: var(--panel-deep);
   padding: 0.5rem;
-  border: 1px solid #0f3460;
+  border: 1px solid var(--border);
 }
 
 .item-info p {
-  margin-bottom: 0.5rem;
-}
-
-.item-details p {
   margin-bottom: 0.5rem;
 }
 
@@ -304,10 +403,45 @@ select:focus {
   gap: 0.5rem;
 }
 
+.actions form {
+  display: inline;
+}
+
 .base-item {
-  color: #888;
+  color: var(--muted);
   font-style: italic;
-  margin: 1rem 0;
+  margin: 1.5rem 0 0;
+}
+
+.back-link {
+  margin-top: 2rem;
+}
+
+.gun-level {
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 1rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.gun-level h3 {
+  margin: 0 0 0.5rem;
+  color: #fff;
+}
+
+.gun-level table {
+  margin: 0.5rem 0 0;
+}
+
+.upgrade-requires {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.no-materials {
+  color: var(--muted);
+  font-style: italic;
+  margin: 0.5rem 0;
 }
 
 /* Error messages */
@@ -321,18 +455,12 @@ select:focus {
 
 /* Empty state */
 .empty-state {
-  color: #888;
+  color: var(--muted);
   text-align: center;
   padding: 2rem;
 }
 
-/* Inventory Analysis */
-.inventory-analysis {
-  margin-top: 2rem;
-  padding-top: 1rem;
-  border-top: 1px solid #0f3460;
-}
-
+/* Inventory analysis */
 .analysis-result {
   padding: 1rem;
   border-radius: 8px;
@@ -340,17 +468,17 @@ select:focus {
 }
 
 .analysis-result.craft {
-  background: linear-gradient(135deg, #1a4a2e 0%, #0f3460 100%);
+  background: linear-gradient(135deg, #1a4a2e 0%, var(--border) 100%);
   border-left: 4px solid #48bb78;
 }
 
 .analysis-result.materials {
-  background: linear-gradient(135deg, #4a3a1a 0%, #0f3460 100%);
+  background: linear-gradient(135deg, #4a3a1a 0%, var(--border) 100%);
   border-left: 4px solid #ecc94b;
 }
 
 .analysis-result.equal {
-  background: linear-gradient(135deg, #2d3748 0%, #0f3460 100%);
+  background: linear-gradient(135deg, #2d3748 0%, var(--border) 100%);
   border-left: 4px solid #a0aec0;
 }
 
@@ -369,70 +497,21 @@ select:focus {
   margin-bottom: 0.25rem;
 }
 
-/* Loadout Planner */
-.loadout-items {
-  margin-bottom: 1rem;
-}
-
-.loadout-row {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-  align-items: center;
-}
-
-.loadout-row select {
-  flex: 3;
-}
-
-.loadout-row input[type="number"] {
-  flex: 1;
-  max-width: 100px;
-}
-
-.loadout-row .btn {
-  flex-shrink: 0;
-}
-
-.results-section {
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid #0f3460;
-}
-
-.results-section .summary {
-  font-size: 1.1rem;
-  margin-bottom: 1rem;
-  color: #4fc3f7;
-}
-
-/* Used In section */
-.used-in-section {
-  margin-top: 2rem;
-  padding-top: 1rem;
-  border-top: 1px solid #0f3460;
-}
-
 /* Filter input */
 .filter-container {
   margin-bottom: 1rem;
 }
 
-#item-filter,
-#gun-filter,
 #filter {
-  width: 100%;
   max-width: 400px;
-  padding: 0.75rem 1rem;
-  font-size: 1rem;
+  height: 2.75rem;
 }
 
 /* Tabs */
 .tabs {
   display: flex;
-  gap: 0;
   margin-bottom: 1.5rem;
-  border-bottom: 2px solid #0f3460;
+  border-bottom: 2px solid var(--border);
 }
 
 .tab {
@@ -441,11 +520,11 @@ select:focus {
   border: none;
   border-bottom: 2px solid transparent;
   margin-bottom: -2px;
-  color: #888;
-  font-size: 1rem;
+  color: var(--muted);
+  font: inherit;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
 .tab:hover {
@@ -454,7 +533,13 @@ select:focus {
 
 .tab.active {
   color: #fff;
-  border-bottom-color: #4fc3f7;
+  border-bottom-color: var(--link);
+}
+
+.tab .count {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-left: 0.25rem;
 }
 
 .tab-content {
@@ -465,13 +550,56 @@ select:focus {
   display: block;
 }
 
-/* Item thumbnail in tables */
-.item-thumbnail {
-  width: 32px;
-  height: 32px;
-  vertical-align: middle;
-  margin-right: 0.5rem;
-  border-radius: 4px;
+/* Small screens */
+@media (max-width: 640px) {
+  .site-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .logo {
+    font-size: 1.25rem;
+  }
+
+  main {
+    padding: 0.75rem;
+  }
+
+  .container {
+    padding: 1.25rem 1rem;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .hide-sm {
+    display: none;
+  }
+
+  table {
+    font-size: 0.9rem;
+  }
+
+  th, td {
+    padding: 0.5rem 0.4rem;
+  }
+
+  td .category-badge {
+    white-space: normal;
+  }
+
+  .item-details {
+    gap: 1rem;
+  }
+
+  .item-image img {
+    width: 96px;
+    height: 96px;
+  }
+
+  .gun-level {
+    padding: 0.75rem 1rem;
+  }
 }
 
 /* ==========================================
@@ -669,6 +797,26 @@ select:focus {
   box-shadow: 0 0 12px rgba(251, 199, 0, 0.4), inset 0 0 20px rgba(251, 199, 0, 0.15);
 }
 
+/* Cells that are buttons look like the rest */
+button.item-cell,
+button.add-item-cell {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+
+/* An item with no image shows its name */
+.cell-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 8px;
+  color: #6b7280;
+  font-size: 0.7rem;
+  text-align: center;
+}
+
 /* Item Image */
 .item-cell img {
   width: 100%;
@@ -707,17 +855,6 @@ select:focus {
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
-  z-index: 2;
-}
-
-/* Craftable Icon (wrench) */
-.craftable-icon {
-  position: absolute;
-  bottom: 4px;
-  left: 4px;
-  width: 18px;
-  height: 18px;
-  color: #9ca3af;
   z-index: 2;
 }
 
@@ -939,32 +1076,6 @@ select:focus {
   border-radius: 6px; /* Clip image corners since parent overflow is visible */
 }
 
-/* Item name tooltip on hover */
-.item-cell[data-name]::before {
-  content: attr(data-name);
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.95);
-  color: #fff;
-  padding: 6px 10px;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.15s ease, visibility 0.15s ease;
-  z-index: 10;
-  pointer-events: none;
-  margin-bottom: 4px;
-}
-
-.item-cell:hover::before {
-  opacity: 1;
-  visibility: visible;
-}
-
 /* Divider between sections */
 .stash-divider {
   height: 1px;
@@ -989,11 +1100,6 @@ select:focus {
 
 .optimal-section .item-cell:hover {
   transform: none;
-}
-
-/* Hide the CSS tooltip for optimal items - using JS tooltip instead */
-.optimal-section .item-cell::before {
-  display: none;
 }
 
 /* Empty state */

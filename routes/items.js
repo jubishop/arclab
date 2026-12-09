@@ -3,159 +3,96 @@ const router = express.Router();
 const db = require('../db/database');
 const { calculateInventoryEfficiency } = require('../lib/inventory');
 
-// New item form
-router.get('/new', (req, res) => {
-  const craftingMaterials = db.getCraftingMaterials();
-  res.render('items/new', {
-    categories: db.CATEGORIES,
-    craftingMaterials,
-    error: null
-  });
-});
+// The form posts parallel material_ids and quantities fields, one pair per row.
+function parseMaterials(body) {
+  const ids = [].concat(body.material_ids ?? []);
+  const quantities = [].concat(body.quantities ?? []);
+  return ids
+    .map((id, i) => ({ materialId: parseInt(id), quantity: parseInt(quantities[i]) || 0 }))
+    .filter(m => m.materialId && m.quantity > 0);
+}
 
-// Create item
-router.post('/', (req, res) => {
-  const { name, stack_size, category, material_ids, quantities } = req.body;
+// Return an error message for invalid form input, or null.
+function validate({ name, stack_size, category }) {
+  if (!name?.trim() || !stack_size || !category) return 'Name, stack size, and category are required.';
+  if (!(parseInt(stack_size) > 0)) return 'Stack size must be at least 1.';
+  if (!db.CATEGORIES.some(c => c.id === parseInt(category))) return 'Choose a valid category.';
+  return null;
+}
 
-  // Validate
-  if (!name || !stack_size || !category) {
-    const craftingMaterials = db.getCraftingMaterials();
-    return res.render('items/new', {
-      categories: db.CATEGORIES,
-      craftingMaterials,
-      error: 'Name, stack size, and category are required'
-    });
-  }
-
-  const categoryId = parseInt(category);
-  if (!db.CATEGORIES.some(c => c.id === categoryId)) {
-    const craftingMaterials = db.getCraftingMaterials();
-    return res.render('items/new', {
-      categories: db.CATEGORIES,
-      craftingMaterials,
-      error: 'Invalid category'
-    });
-  }
-
-  try {
-    const itemId = db.createItem(name.trim(), parseInt(stack_size), categoryId);
-
-    // Save recipe if materials provided
-    if (material_ids && quantities) {
-      const materialIdsArr = Array.isArray(material_ids) ? material_ids : [material_ids];
-      const quantitiesArr = Array.isArray(quantities) ? quantities : [quantities];
-
-      const materials = materialIdsArr.map((matId, i) => ({
-        materialId: parseInt(matId),
-        quantity: parseInt(quantitiesArr[i]) || 0
-      })).filter(m => m.materialId && m.quantity > 0);
-
-      if (materials.length > 0) {
-        db.saveRecipe(itemId, materials);
-      }
-    }
-
-    res.redirect(`/items/${itemId}`);
-  } catch (err) {
-    const craftingMaterials = db.getCraftingMaterials();
-    res.render('items/new', {
-      categories: db.CATEGORIES,
-      craftingMaterials,
-      error: err.message
-    });
-  }
-});
-
-// Show item
-router.get('/:id', (req, res) => {
-  const item = db.getItemById(req.params.id);
-  if (!item) {
-    return res.status(404).send('Item not found');
-  }
-  const recipe = db.getRecipeByItemId(item.id);
-  const usedIn = db.getItemsUsingMaterial(item.id);
-  const inventoryAnalysis = calculateInventoryEfficiency(item, recipe);
-
-  res.render('items/show', { item, recipe, usedIn, inventoryAnalysis });
-});
-
-// Edit item form
-router.get('/:id/edit', (req, res) => {
-  const item = db.getItemById(req.params.id);
-  if (!item) {
-    return res.status(404).send('Item not found');
-  }
-  const recipe = db.getRecipeByItemId(item.id);
-  const craftingMaterials = db.getCraftingMaterials();
-  res.render('items/edit', {
+function renderForm(res, item, recipe, error, status = 200) {
+  res.status(status).render('items/form', {
+    title: item ? `Edit ${item.name}` : 'Add Item',
+    section: 'items',
     item,
     recipe,
     categories: db.CATEGORIES,
-    craftingMaterials,
-    error: null
+    craftingMaterials: db.getCraftingMaterials(),
+    error
+  });
+}
+
+function findItem(req, res) {
+  const item = db.getItemById(parseInt(req.params.id));
+  if (!item) res.status(404).render('error', { title: 'Not found', message: 'No item has that ID.' });
+  return item;
+}
+
+router.get('/new', (req, res) => renderForm(res, null, [], null));
+
+router.post('/', (req, res) => {
+  const error = validate(req.body);
+  if (error) return renderForm(res, null, [], error, 400);
+  try {
+    const itemId = db.createItem(req.body.name.trim(), parseInt(req.body.stack_size), parseInt(req.body.category));
+    const materials = parseMaterials(req.body);
+    if (materials.length > 0) db.saveRecipe(itemId, materials);
+    res.redirect(`/items/${itemId}`);
+  } catch (err) {
+    renderForm(res, null, [], err.message, 400);
+  }
+});
+
+router.get('/:id', (req, res) => {
+  const item = findItem(req, res);
+  if (!item) return;
+  const recipe = db.getRecipeByItemId(item.id);
+  res.render('items/show', {
+    title: item.name,
+    section: 'items',
+    item,
+    recipe,
+    usedIn: db.getItemsUsingMaterial(item.id),
+    inventoryAnalysis: calculateInventoryEfficiency(item, recipe)
   });
 });
 
-// Update item
+router.get('/:id/edit', (req, res) => {
+  const item = findItem(req, res);
+  if (!item) return;
+  renderForm(res, item, db.getRecipeByItemId(item.id), null);
+});
+
 router.post('/:id', (req, res) => {
-  const { name, stack_size, category, material_ids, quantities } = req.body;
-  const itemId = parseInt(req.params.id);
-
-  const item = db.getItemById(itemId);
-  if (!item) {
-    return res.status(404).send('Item not found');
-  }
-
-  // Validate
-  if (!name || !stack_size || !category) {
-    const recipe = db.getRecipeByItemId(itemId);
-    const craftingMaterials = db.getCraftingMaterials();
-    return res.render('items/edit', {
-      item,
-      recipe,
-      categories: db.CATEGORIES,
-      craftingMaterials,
-      error: 'Name, stack size, and category are required'
-    });
-  }
-
-  const categoryId = parseInt(category);
+  const item = findItem(req, res);
+  if (!item) return;
+  const error = validate(req.body);
+  if (error) return renderForm(res, item, db.getRecipeByItemId(item.id), error, 400);
   try {
-    db.updateItem(itemId, name.trim(), parseInt(stack_size), categoryId);
-
-    // Update recipe
-    const materialIdsArr = material_ids ? (Array.isArray(material_ids) ? material_ids : [material_ids]) : [];
-    const quantitiesArr = quantities ? (Array.isArray(quantities) ? quantities : [quantities]) : [];
-
-    const materials = materialIdsArr.map((matId, i) => ({
-      materialId: parseInt(matId),
-      quantity: parseInt(quantitiesArr[i]) || 0
-    })).filter(m => m.materialId && m.quantity > 0);
-
-    db.saveRecipe(itemId, materials);
-
-    res.redirect(`/items/${itemId}`);
+    db.updateItem(item.id, req.body.name.trim(), parseInt(req.body.stack_size), parseInt(req.body.category));
+    db.saveRecipe(item.id, parseMaterials(req.body));
+    res.redirect(`/items/${item.id}`);
   } catch (err) {
-    const recipe = db.getRecipeByItemId(itemId);
-    const craftingMaterials = db.getCraftingMaterials();
-    res.render('items/edit', {
-      item,
-      recipe,
-      categories: db.CATEGORIES,
-      craftingMaterials,
-      error: err.message
-    });
+    renderForm(res, item, db.getRecipeByItemId(item.id), err.message, 400);
   }
 });
 
-// Delete item
 router.post('/:id/delete', (req, res) => {
-  const itemId = parseInt(req.params.id);
   try {
-    db.deleteItem(itemId);
+    db.deleteItem(parseInt(req.params.id));
     res.redirect('/');
   } catch (err) {
-    res.status(400).send(`Cannot delete item: ${err.message}`);
+    res.status(400).render('error', { title: "Can't delete this item", message: err.message });
   }
 });
 

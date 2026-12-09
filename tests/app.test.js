@@ -45,6 +45,21 @@ test('refuses to create a missing ARCLAB_DB database', () => {
   assert.equal(fs.existsSync(missing), false);
 });
 
+test('answers a missing page with a 404 page', async () => {
+  for (const page of ['/nowhere', '/items/999999', '/guns/999999']) {
+    const response = await fetch(base + page);
+    assert.equal(response.status, 404, page);
+    assert.match(await response.text(), /Not found/, page);
+  }
+});
+
+test('edit form keeps the item\'s own stack size', async () => {
+  const material = db.getAllItems().find(i => i.category_id === db.Category.TOPSIDE_MATERIAL && i.stack_size > 1);
+  const html = await (await fetch(`${base}/items/${material.id}/edit`)).text();
+  assert.match(html, new RegExp(`name="stack_size"[^>]*value="${material.stack_size}"`));
+  assert.doesNotMatch(html, /stackSizeInput\.value = 1/);
+});
+
 test('serves every page', async () => {
   const item = db.getAllItems()[0];
   const gun = db.getAllGuns()[0];
@@ -66,13 +81,15 @@ test('saves the stash the planner posts as JSON', async () => {
   assert.deepEqual(db.getStash().map(s => [s.item_id, s.quantity]), [[first.id, 2]]);
 });
 
-test('saves the stash the planner form posts', async () => {
+test('saves the stash the planner form posts, then redirects back', async () => {
   const [, second] = db.getAllItems();
   const response = await fetch(`${base}/stash`, {
     method: 'POST',
-    body: new URLSearchParams({ item_ids: String(second.id), quantities: '3' })
+    redirect: 'manual',
+    body: new URLSearchParams({ item_ids: String(second.id), quantities: '3', active_category: 'shield' })
   });
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), '/stash?category=shield');
   assert.deepEqual(db.getStash().map(s => [s.item_id, s.quantity]), [[second.id, 3]]);
 });
 

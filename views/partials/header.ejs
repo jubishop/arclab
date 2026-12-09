@@ -2,16 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Arc Raiders Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title ? `${title} · ARC Lab` : 'ARC Lab' %></title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <header>
+  <header class="site-header">
     <nav>
-      <a href="/" class="logo">Arc Raiders Tracker</a>
-      <a href="/stash" class="btn">Stash Planner</a>
-      <a href="/items/new" class="btn">+ Add Item</a>
+      <a href="/" class="logo">ARC Lab</a>
+      <div class="nav-links">
+        <a href="/" class="<%= section === 'items' ? 'active' : '' %>">Items</a>
+        <a href="/stash" class="<%= section === 'stash' ? 'active' : '' %>">Stash Planner</a>
+        <a href="/items/new" class="btn">+ Add Item</a>
+      </div>
     </nav>
   </header>
   <main>
