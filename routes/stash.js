@@ -43,6 +43,7 @@ router.get('/', (req, res) => {
     section: 'stash',
     allItems: db.getAllItems(),
     categoryTabs: CATEGORY_TABS,
+    Category: db.Category,
     activeCategory: isTab(req.query.category) ? req.query.category : 'craftable',
     selectedItems,
     results,
