@@ -265,7 +265,7 @@
       const matchesCategory = categoryIds === null || categoryIds.includes(item.category_id);
       const matchesSearch = item.name.toLowerCase().includes(searchTerm);
       const notAlreadyAdded = !desiredItems[item.id];
-      return isCraftable && matchesCategory && matchesSearch && notAlreadyAdded;
+      return isCraftable && !item.removed && matchesCategory && matchesSearch && notAlreadyAdded;
     });
 
     grid.replaceChildren(...filteredItems.map(item => {

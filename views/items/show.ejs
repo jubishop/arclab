@@ -1,5 +1,12 @@
 <%- include('../partials/header') %>
 
+<%
+  const coins = n => `${Number(n).toLocaleString('en-US')} coins`;
+  const methodLabel = { recycle: 'Recycling at the workshop', salvage: 'Salvaging in a raid' };
+  const workshopUses = uses.filter(u => u.kind === 'workshop');
+  const questUses = uses.filter(u => u.kind === 'quest');
+%>
+
 <div class="container">
   <div class="item-header">
     <h1><%= item.name %></h1>
@@ -10,6 +17,10 @@
       </form>
     </div>
   </div>
+
+  <% if (item.removed) { %>
+    <p class="notice">The game no longer lists this item.</p>
+  <% } %>
 
   <div class="item-details">
     <% if (item.image_path) { %>
@@ -23,19 +34,60 @@
         <p><strong>Rarity:</strong> <span class="rarity-badge rarity-<%= item.rarity.toLowerCase() %>"><%= item.rarity %></span></p>
       <% } %>
       <p><strong>Stack size:</strong> <%= item.stack_size %></p>
+      <% if (item.sell_value != null) { %>
+        <p><strong>Sells for:</strong> <%= coins(item.sell_value) %><% if (item.stack_size > 1) { %> <span class="muted">(<%= coins(item.sell_value * item.stack_size) %> a stack)</span><% } %></p>
+      <% } %>
     </div>
   </div>
+
+  <% if (uses.length > 0) { %>
+    <div class="uses-section">
+      <h2>Needed For</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Use</th>
+              <th class="num">Needed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% workshopUses.forEach(u => { %>
+              <tr>
+                <td>Upgrade <%= u.name %><%= u.level ? ` to level ${u.level}` : '' %></td>
+                <td class="num"><%= u.quantity ?? '' %></td>
+              </tr>
+            <% }) %>
+            <% questUses.forEach(u => { %>
+              <tr>
+                <td>Quest: <%= u.name %></td>
+                <td class="num"><%= u.quantity ?? '' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
 
   <% if (recipe.length > 0) { %>
     <div class="recipe-section">
       <h2>Crafting Recipe</h2>
+      <%
+        const facts = [];
+        if (item.craft_station) facts.push(`Made at the ${item.craft_station}${item.craft_station_level ? ` (level ${item.craft_station_level})` : ''}.`);
+        if (item.output_quantity > 1) facts.push(`Each craft makes ${item.output_quantity}.`);
+        if (item.craftable_in_raid) facts.push('Craftable in a raid.');
+        if (item.blueprint_required) facts.push('Needs its blueprint.');
+      %>
+      <% if (facts.length > 0) { %><p class="craft-facts"><%= facts.join(' ') %></p><% } %>
       <div class="table-scroll">
         <table>
           <thead>
             <tr>
               <th>Material</th>
               <th class="num">Quantity</th>
-              <th class="num">Stack size</th>
+              <th class="num hide-sm">Stack size</th>
             </tr>
           </thead>
           <tbody>
@@ -43,7 +95,7 @@
               <tr>
                 <td><a href="/items/<%= r.material_id %>"><%= r.material_name %></a></td>
                 <td class="num"><%= r.quantity %></td>
-                <td class="num"><%= r.material_stack_size %></td>
+                <td class="num hide-sm"><%= r.material_stack_size %></td>
               </tr>
             <% }) %>
           </tbody>
@@ -67,9 +119,53 @@
     <p class="base-item">Not craftable.</p>
   <% } %>
 
+  <% ['recycle', 'salvage'].forEach(method => { %>
+    <% const outputs = recycling.filter(r => r.method === method); %>
+    <% if (outputs.length > 0) { %>
+      <div class="recycling-section">
+        <h2><%= method === 'recycle' ? 'Recycles Into' : 'Salvages Into' %></h2>
+        <p class="craft-facts">
+          <%= methodLabel[method] %> yields
+          <% if (recyclingValue[method] != null) { %>
+            materials worth <strong><%= coins(recyclingValue[method]) %></strong><% if (item.sell_value != null) { %>, against <%= coins(item.sell_value) %> for selling it<% } %>.
+          <% } else { %>
+            these materials.
+          <% } %>
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th class="num">Quantity</th>
+                <th class="num hide-sm">Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% outputs.forEach(o => { %>
+                <tr>
+                  <td>
+                    <a href="/items/<%= o.output_item_id %>" class="item-link">
+                      <% if (o.output_image_path) { %>
+                        <img src="<%= o.output_image_path %>" alt="" class="item-thumbnail" loading="lazy">
+                      <% } %>
+                      <span><%= o.output_name %></span>
+                    </a>
+                  </td>
+                  <td class="num"><%= o.quantity %></td>
+                  <td class="num hide-sm"><%= o.output_sell_value != null ? coins(o.quantity * o.output_sell_value) : '' %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% } %>
+  <% }) %>
+
   <% if (usedIn.length > 0) { %>
     <div class="used-in-section">
-      <h2>Used In</h2>
+      <h2>Used to Craft</h2>
       <div class="table-scroll">
         <table>
           <thead>
@@ -91,6 +187,32 @@
         </table>
       </div>
     </div>
+  <% } %>
+
+  <% if (recycledFrom.length > 0) { %>
+    <details class="used-in-section"<%= recycledFrom.length <= 8 ? ' open' : '' %>>
+      <summary><h2>Comes From Recycling <span class="count"><%= recycledFrom.length %></span></h2></summary>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="hide-sm">How</th>
+              <th class="num">Yields</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% recycledFrom.forEach(r => { %>
+              <tr>
+                <td><a href="/items/<%= r.id %>"><%= r.name %></a></td>
+                <td class="hide-sm"><%= r.method === 'recycle' ? 'Recycle' : 'Salvage' %></td>
+                <td class="num"><%= r.quantity %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </details>
   <% } %>
 
   <p class="back-link"><a href="/">&larr; Back to all items</a></p>

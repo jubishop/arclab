@@ -20,6 +20,19 @@ function validate({ name, stack_size, category }) {
   return null;
 }
 
+// Total sell value of what recycling and salvaging yield, by method; a method
+// with an output of unknown value is left out.
+function outputValues(outputs) {
+  const totals = {};
+  for (const method of ['recycle', 'salvage']) {
+    const rows = outputs.filter(o => o.method === method);
+    if (rows.length > 0 && rows.every(o => o.output_sell_value != null)) {
+      totals[method] = rows.reduce((sum, o) => sum + o.quantity * o.output_sell_value, 0);
+    }
+  }
+  return totals;
+}
+
 function renderForm(res, item, recipe, error, status = 200) {
   res.status(status).render('items/form', {
     title: item ? `Edit ${item.name}` : 'Add Item',
@@ -57,12 +70,17 @@ router.get('/:id', (req, res) => {
   const item = findItem(req, res);
   if (!item) return;
   const recipe = db.getRecipeByItemId(item.id);
+  const recycling = db.getRecyclingByItemId(item.id);
   res.render('items/show', {
     title: item.name,
     section: 'items',
     item,
     recipe,
     usedIn: db.getItemsUsingMaterial(item.id),
+    uses: db.getItemUses(item.id),
+    recycling,
+    recyclingValue: outputValues(recycling),
+    recycledFrom: db.getItemsRecyclingInto(item.id),
     inventoryAnalysis: calculateInventoryEfficiency(item, recipe)
   });
 });

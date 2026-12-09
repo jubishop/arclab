@@ -1,6 +1,9 @@
 <%- include('../partials/header') %>
 
-<% const levelNames = ['', 'I', 'II', 'III', 'IV']; %>
+<%
+  const levelNames = ['', 'I', 'II', 'III', 'IV'];
+  const coins = n => `${Number(n).toLocaleString('en-US')} coins`;
+%>
 
 <div class="container">
   <div class="item-header">
@@ -28,8 +31,18 @@
       <div class="gun-level">
         <h3><%= gun.name %> <%= levelNames[level.level] %></h3>
 
-        <% if (level.level > 1) { %>
-          <p class="upgrade-requires">Upgrades <strong><%= gun.name %> <%= levelNames[level.level - 1] %></strong></p>
+        <%
+          const facts = [];
+          if (level.level > 1) facts.push(`Upgrades ${gun.name} ${levelNames[level.level - 1]}`);
+          if (level.craft_station) facts.push(`at the ${level.craft_station}${level.craft_station_level ? ` (level ${level.craft_station_level})` : ''}`);
+          const factLine = facts.length ? facts.join(' ') + '.' : '';
+          const extra = [
+            level.blueprint_required ? 'Needs its blueprint.' : '',
+            level.sell_value != null ? `Sells for ${coins(level.sell_value)}.` : ''
+          ].filter(Boolean).join(' ');
+        %>
+        <% if (factLine || extra) { %>
+          <p class="upgrade-requires"><%= [level.level === 1 && factLine ? 'Crafted ' + factLine : factLine, extra].filter(Boolean).join(' ') %></p>
         <% } %>
 
         <% const recipe = levelRecipes[level.level]; %>
@@ -61,6 +74,12 @@
           </div>
         <% } else { %>
           <p class="no-materials">No materials recorded.</p>
+        <% } %>
+
+        <% const recycled = levelRecycling[level.level].filter(r => r.method === 'recycle'); %>
+        <% if (recycled.length > 0) { %>
+          <p class="upgrade-requires recycle-line">Recycles into
+            <%= recycled.map(r => `${r.quantity} ${r.output_name}`).join(', ') %>.</p>
         <% } %>
       </div>
     <% }) %>

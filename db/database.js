@@ -194,7 +194,8 @@ function getRecipeByItemId(itemId) {
 function getRecyclingByItemId(itemId) {
   return db.prepare(`
     SELECT r.method, r.quantity, r.output_item_id, o.name AS output_name,
-           o.stack_size AS output_stack_size, o.image_path AS output_image_path
+           o.stack_size AS output_stack_size, o.image_path AS output_image_path,
+           o.sell_value AS output_sell_value
     FROM item_recycling r
     JOIN items o ON r.output_item_id = o.id
     WHERE r.item_id = ?
@@ -464,7 +465,8 @@ function getGunLevelRecipe(gunId, level) {
 function getGunLevelRecycling(gunId, level) {
   return db.prepare(`
     SELECT r.method, r.quantity, r.output_item_id, o.name AS output_name,
-           o.stack_size AS output_stack_size, o.image_path AS output_image_path
+           o.stack_size AS output_stack_size, o.image_path AS output_image_path,
+           o.sell_value AS output_sell_value
     FROM gun_level_recycling r
     JOIN gun_levels gl ON r.gun_level_id = gl.id
     JOIN items o ON r.output_item_id = o.id

@@ -240,6 +240,19 @@ tbody tr:hover {
 .Misc { background: #4a5568; }
 .Recyclable { background: #3f4a5c; }
 .Nature { background: #46602a; }
+.Blueprint { background: #1f4e79; }
+.Research-Item { background: #6b2f4a; }
+
+.removed-tag {
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 
 /* Rarity badges */
 .rarity-badge {
@@ -268,6 +281,11 @@ tbody tr:hover {
 
 .rarity-legendary {
   background: #fbc700;
+  color: #000;
+}
+
+.rarity-amplified {
+  background: #ff5a36;
   color: #000;
 }
 
@@ -352,6 +370,8 @@ select:focus {
 /* Sections on detail and form pages */
 .recipe-section,
 .used-in-section,
+.uses-section,
+.recycling-section,
 .inventory-analysis,
 .gun-levels-section {
   margin-top: 2rem;
@@ -405,6 +425,51 @@ select:focus {
 
 .actions form {
   display: inline;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.notice {
+  background: #4a3a1a;
+  border-left: 4px solid #ecc94b;
+  padding: 0.6rem 1rem;
+  border-radius: 4px;
+  margin-bottom: 1.5rem;
+}
+
+.craft-facts {
+  color: #ccc;
+  margin-bottom: 0.5rem;
+}
+
+details summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+details summary h2 {
+  display: inline;
+}
+
+details summary h2::before {
+  content: '▸ ';
+  color: var(--muted);
+}
+
+details[open] summary h2::before {
+  content: '▾ ';
+}
+
+h2 .count {
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 500;
 }
 
 .base-item {
@@ -612,6 +677,7 @@ select:focus {
   --rarity-rare: #1ecbfc;
   --rarity-epic: #d8299b;
   --rarity-legendary: #fbc700;
+  --rarity-amplified: #ff5a36;
   --stash-bg: #0d1525;
   --stash-cell-bg: #1a2535;
   --stash-border: #2a3a4d;
@@ -792,6 +858,10 @@ select:focus {
   border-color: var(--rarity-epic);
   box-shadow: inset 0 0 20px rgba(216, 41, 155, 0.2);
 }
+.item-cell.rarity-amplified {
+  border-color: var(--rarity-amplified);
+  box-shadow: 0 0 12px rgba(255, 90, 54, 0.4), inset 0 0 20px rgba(255, 90, 54, 0.15);
+}
 .item-cell.rarity-legendary {
   border-color: var(--rarity-legendary);
   box-shadow: 0 0 12px rgba(251, 199, 0, 0.4), inset 0 0 20px rgba(251, 199, 0, 0.15);
@@ -843,6 +913,7 @@ button.add-item-cell {
 .item-cell.rarity-rare::after { border-color: transparent transparent var(--rarity-rare) transparent; }
 .item-cell.rarity-epic::after { border-color: transparent transparent var(--rarity-epic) transparent; }
 .item-cell.rarity-legendary::after { border-color: transparent transparent var(--rarity-legendary) transparent; }
+.item-cell.rarity-amplified::after { border-color: transparent transparent var(--rarity-amplified) transparent; }
 
 /* Quantity Badge */
 .quantity-badge {

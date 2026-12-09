@@ -39,6 +39,21 @@ test('merges materials shared by several wanted items', () => {
   assert.deepEqual([wire.quantity, wire.stacks, wire.reasons], [18, 2, ['Bulky Gadget']]);
 });
 
+test('counts every unit a batch craft yields', () => {
+  // Ammo stacking to 100 that crafts 25 rounds from 2 wire.
+  const ammo = { id: 5, name: 'Ammo', stack_size: 100, output_quantity: 25, rarity_id: 1 };
+  const local = {
+    getItem: id => (id === 5 ? ammo : items[id]),
+    getRecipe: id => (id === 5 ? [{ material_id: 1, quantity: 2, material_stack_size: 10 }] : [])
+  };
+  const analysis = calculateInventoryEfficiency(ammo, local.getRecipe(5));
+  assert.equal(analysis.slotsForMaterials, (2 / 10 / 25).toFixed(3));
+  assert.equal(analysis.recommendation, 'materials');
+  // 3 stacks are 300 rounds: 12 crafts, 24 wire, 3 slots of wire.
+  const [wire] = calculateOptimalInventory([{ itemId: 5, stacks: 3 }], local);
+  assert.deepEqual([wire.item.id, wire.quantity, wire.stacks], [1, 24, 3]);
+});
+
 test('skips unknown items and empty stacks', () => {
   assert.deepEqual(calculateOptimalInventory([{ itemId: 99, stacks: 1 }, { itemId: 3, stacks: 0 }], lookups), []);
 });

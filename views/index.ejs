@@ -22,6 +22,7 @@
               <th>Category</th>
               <th class="hide-sm">Rarity</th>
               <th class="num">Stack</th>
+              <th class="num hide-sm">Value</th>
               <th class="hide-sm">Craftable</th>
             </tr>
           </thead>
@@ -35,12 +36,14 @@
                     <% } %>
                     <span><%= item.name %></span>
                   </a>
+                  <% if (item.removed) { %><span class="removed-tag" title="The game no longer lists this item">removed</span><% } %>
                 </td>
                 <td><span class="category-badge <%= item.category.replace(/ /g, '-') %>"><%= item.category %></span></td>
                 <td class="hide-sm">
                   <% if (item.rarity) { %><span class="rarity-badge rarity-<%= item.rarity.toLowerCase() %>"><%= item.rarity %></span><% } %>
                 </td>
                 <td class="num"><%= item.stack_size %></td>
+                <td class="num hide-sm"><%= item.sell_value != null ? item.sell_value.toLocaleString('en-US') : '' %></td>
                 <td class="hide-sm"><%= item.is_craftable ? 'Yes' : 'No' %></td>
               </tr>
             <% }) %>
