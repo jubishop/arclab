@@ -52,4 +52,3 @@ CapabilityBoundingSet=
 TemporaryFileSystem=/opt:ro
 BindReadOnlyPaths=/opt/arclab /opt/node
 InaccessiblePaths=-/etc/caddy -/var/log/caddy
-
