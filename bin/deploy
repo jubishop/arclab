@@ -1,0 +1,35 @@
+#!/bin/sh
+# Deploy one commit to production from the owner's Mac, with Tailscale
+# connected: ship the commit's tracked files, and nothing else, to
+# /opt/arclab, then install dependencies and restart the service. See
+# docs/deployment.md.
+set -eu
+host=root@100.91.85.40
+app=/opt/arclab
+if [ "$#" -ne 1 ]; then
+    echo 'Usage: bin/deploy <commit>' >&2
+    exit 2
+fi
+cd "$(dirname "$0")/.."
+if ! commit=$(git rev-parse --verify --quiet "$1^{commit}"); then
+    echo "bin/deploy: $1 does not name a commit." >&2
+    exit 2
+fi
+export_dir=$(mktemp -d "${TMPDIR:-/tmp}/arclab-deploy.XXXXXX")
+trap 'rm -rf "$export_dir"' EXIT
+trap 'exit 1' HUP INT TERM
+git archive --output="$export_dir/commit.tar" "$commit"
+mkdir "$export_dir/tree"
+tar -xf "$export_dir/commit.tar" -C "$export_dir/tree"
+echo "Deploying $commit to $host:$app"
+# The service user must traverse and read the code, whatever modes the export
+# directory and the local umask give it, so the copy is root-owned with
+# directories 0755 and files 0644, or 0755 where executable. --checksum
+# compares contents, not the commit time git archive stamps on every file.
+# --delete removes files the commit lacks but keeps the installed dependencies.
+# The production database lives in /var/lib/arclab, outside this copy.
+rsync -az --checksum --delete --chown=root:root --chmod=D755,F644,Fa+X \
+    --exclude=/node_modules/ "$export_dir/tree/" "$host:$app/"
+# shellcheck disable=SC2029 # $app expands here; the escaped $PATH, on the VPS.
+ssh "$host" "cd $app && PATH=/opt/node/current/bin:\$PATH npm ci --omit=dev --no-audit --no-fund &&
+    sh ops/install-service.sh"

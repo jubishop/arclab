@@ -153,7 +153,7 @@ router.post('/:id/delete', (req, res) => {
   const itemId = parseInt(req.params.id);
   try {
     db.deleteItem(itemId);
-    res.redirect('/items');
+    res.redirect('/');
   } catch (err) {
     res.status(400).send(`Cannot delete item: ${err.message}`);
   }

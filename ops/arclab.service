@@ -1,0 +1,55 @@
+[Unit]
+Description=ARC Lab
+After=network.target
+
+[Service]
+Type=simple
+# Installed by ops/install-service.sh, which creates this unprivileged system user.
+User=arclab
+Group=arclab
+WorkingDirectory=/opt/arclab
+ExecStart=/opt/node/current/bin/node app.js
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3080
+# The database and its SQLite journal are the only files the app writes.
+Environment=ARCLAB_DB=/var/lib/arclab/arclab.db
+StateDirectory=arclab
+StateDirectoryMode=0700
+UMask=0077
+MemoryMax=256M
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+# The app serves Caddy on loopback and makes no outbound connections.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressAllow=localhost
+IPAddressDeny=any
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# MemoryDenyWriteExecute stays off because V8's JIT writes executable memory.
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+# Other applications on the shared host stay hidden; only the code and runtime remain in /opt.
+TemporaryFileSystem=/opt:ro
+BindReadOnlyPaths=/opt/arclab /opt/node
+InaccessiblePaths=-/etc/caddy -/var/log/caddy
+
+[Install]
+WantedBy=multi-user.target

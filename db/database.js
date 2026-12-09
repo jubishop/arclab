@@ -1,12 +1,29 @@
-const Database = require('better-sqlite3');
+const { DatabaseSync } = require('node:sqlite');
 const fs = require('fs');
 const path = require('path');
 
-const dbPath = path.join(__dirname, 'arclab.db');
-const db = new Database(dbPath);
+// Production sets ARCLAB_DB to its own database, which must already exist:
+// opening a missing file would create an empty one and serve it.
+const dbPath = process.env.ARCLAB_DB || path.join(__dirname, 'arclab.db');
+if (process.env.ARCLAB_DB && !fs.existsSync(dbPath)) {
+  throw new Error(`ARCLAB_DB names ${dbPath}, which does not exist.`);
+}
+const db = new DatabaseSync(dbPath, { enableForeignKeyConstraints: true });
 
-// Enable foreign keys
-db.pragma('foreign_keys = ON');
+// Wrap fn so each call runs in one transaction, rolled back if fn throws.
+function transaction(fn) {
+  return (...args) => {
+    db.exec('BEGIN');
+    try {
+      const result = fn(...args);
+      db.exec('COMMIT');
+      return result;
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  };
+}
 
 // Category enum - IDs stored directly on items
 // Note: WEAPON (10) was removed - guns now have their own table
@@ -75,106 +92,9 @@ const RARITIES = Object.entries(RarityNames).map(([id, name]) => ({
   name
 }));
 
+// Create any missing tables; schema.sql is idempotent.
 function init() {
-  // Check if we need to migrate from old schema
-  const tableInfo = db.prepare("PRAGMA table_info(items)").all();
-  const hasOldSchema = tableInfo.some(col => col.name === 'category' && col.type === 'TEXT');
-
-  if (hasOldSchema) {
-    migrate();
-  } else {
-    // Fresh database - run schema and seed categories
-    const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
-    db.exec(schema);
-    seedCategories();
-  }
-
-  // Add image_path column if it doesn't exist (re-check after migrations)
-  const currentTableInfo = db.prepare("PRAGMA table_info(items)").all();
-  const hasImagePath = currentTableInfo.some(col => col.name === 'image_path');
-  if (!hasImagePath) {
-    db.exec('ALTER TABLE items ADD COLUMN image_path TEXT');
-  }
-
-  // Add rarity_id column if it doesn't exist
-  const hasRarityId = currentTableInfo.some(col => col.name === 'rarity_id');
-  if (!hasRarityId) {
-    db.exec('ALTER TABLE items ADD COLUMN rarity_id INTEGER');
-  }
-}
-
-function seedCategories() {
-  const insert = db.prepare('INSERT OR IGNORE INTO categories (id, name) VALUES (?, ?)');
-  for (const [id, name] of Object.entries(CategoryNames)) {
-    insert.run(parseInt(id), name);
-  }
-}
-
-function migrate() {
-  console.log('Migrating database to new category schema...');
-
-  // Disable foreign keys for migration
-  db.pragma('foreign_keys = OFF');
-
-  db.exec('BEGIN TRANSACTION');
-
-  try {
-    // Create categories table
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS categories (
-        id INTEGER PRIMARY KEY,
-        name TEXT NOT NULL UNIQUE
-      )
-    `);
-
-    // Seed categories
-    seedCategories();
-
-    // Create new items table
-    db.exec(`
-      CREATE TABLE items_new (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL UNIQUE,
-        stack_size INTEGER NOT NULL,
-        category_id INTEGER NOT NULL,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (category_id) REFERENCES categories(id)
-      )
-    `);
-
-    // Migrate data - map old category strings to new IDs
-    db.exec(`
-      INSERT INTO items_new (id, name, stack_size, category_id, created_at)
-      SELECT i.id, i.name, i.stack_size, c.id, i.created_at
-      FROM items i
-      JOIN categories c ON i.category = c.name
-    `);
-
-    // Drop old table and rename new
-    db.exec('DROP TABLE items');
-    db.exec('ALTER TABLE items_new RENAME TO items');
-
-    // Ensure stash_items table exists
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS stash_items (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        item_id INTEGER NOT NULL,
-        quantity INTEGER NOT NULL,
-        FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE
-      )
-    `);
-
-    db.exec('COMMIT');
-
-    // Re-enable foreign keys
-    db.pragma('foreign_keys = ON');
-
-    console.log('Migration complete!');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    db.pragma('foreign_keys = ON');
-    throw err;
-  }
+  db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
 }
 
 // Get all items with category info
@@ -300,7 +220,7 @@ function saveRecipe(itemId, materials) {
     VALUES (?, ?, ?)
   `);
 
-  const saveAll = db.transaction((itemId, materials) => {
+  const saveAll = transaction((itemId, materials) => {
     deleteStmt.run(itemId);
     for (const mat of materials) {
       if (mat.materialId && mat.quantity > 0) {
@@ -334,7 +254,7 @@ function saveStash(items) {
     VALUES (?, ?)
   `);
 
-  const saveAll = db.transaction((items) => {
+  const saveAll = transaction((items) => {
     deleteStmt.run();
     for (const item of items) {
       if (item.itemId && item.quantity > 0) {
@@ -456,25 +376,6 @@ function getGunLevelRecipe(gunId, level) {
   }));
 }
 
-// Create a new gun
-function createGun(name, rarityId, imagePath = null) {
-  const stmt = db.prepare(`
-    INSERT INTO guns (name, rarity_id, image_path)
-    VALUES (?, ?, ?)
-  `);
-  const result = stmt.run(name, rarityId, imagePath);
-  return result.lastInsertRowid;
-}
-
-// Add a level to a gun
-function addGunLevel(gunId, level, itemId = null) {
-  const stmt = db.prepare(`
-    INSERT INTO gun_levels (gun_id, level, item_id)
-    VALUES (?, ?, ?)
-  `);
-  return stmt.run(gunId, level, itemId);
-}
-
 // Update gun image
 function updateGunImage(id, imagePath) {
   const stmt = db.prepare('UPDATE guns SET image_path = ? WHERE id = ?');
@@ -514,7 +415,5 @@ module.exports = {
   getGunByName,
   getGunLevels,
   getGunLevelRecipe,
-  createGun,
-  addGunLevel,
   updateGunImage
 };
