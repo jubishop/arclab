@@ -41,7 +41,9 @@ const Category = Object.freeze({
   TRINKET: 12,
   MISC: 13,
   RECYCLABLE: 14,
-  NATURE: 15
+  NATURE: 15,
+  BLUEPRINT: 16,
+  RESEARCH_ITEM: 17
 });
 
 // Category names for display
@@ -59,7 +61,9 @@ const CategoryNames = Object.freeze({
   [Category.TRINKET]: 'Trinket',
   [Category.MISC]: 'Misc',
   [Category.RECYCLABLE]: 'Recyclable',
-  [Category.NATURE]: 'Nature'
+  [Category.NATURE]: 'Nature',
+  [Category.BLUEPRINT]: 'Blueprint',
+  [Category.RESEARCH_ITEM]: 'Research Item'
 });
 
 // Rarity enum - IDs stored directly on items
@@ -68,7 +72,8 @@ const Rarity = Object.freeze({
   UNCOMMON: 2,
   RARE: 3,
   EPIC: 4,
-  LEGENDARY: 5
+  LEGENDARY: 5,
+  AMPLIFIED: 6
 });
 
 // Rarity names for display
@@ -77,7 +82,8 @@ const RarityNames = Object.freeze({
   [Rarity.UNCOMMON]: 'Uncommon',
   [Rarity.RARE]: 'Rare',
   [Rarity.EPIC]: 'Epic',
-  [Rarity.LEGENDARY]: 'Legendary'
+  [Rarity.LEGENDARY]: 'Legendary',
+  [Rarity.AMPLIFIED]: 'Amplified'
 });
 
 // Array of all categories (for dropdowns, validation, etc.)
@@ -92,9 +98,51 @@ const RARITIES = Object.entries(RarityNames).map(([id, name]) => ({
   name
 }));
 
-// Create any missing tables; schema.sql is idempotent.
+// Columns schema.sql gained after databases already existed. CREATE TABLE IF
+// NOT EXISTS leaves an existing table alone, so init() adds each missing one.
+const ADDED_COLUMNS = {
+  items: {
+    sell_value: 'INTEGER',
+    output_quantity: 'INTEGER NOT NULL DEFAULT 1',
+    craft_station: 'TEXT',
+    craft_station_level: 'INTEGER',
+    craftable_in_raid: 'INTEGER NOT NULL DEFAULT 0',
+    blueprint_required: 'INTEGER NOT NULL DEFAULT 0',
+    removed: 'INTEGER NOT NULL DEFAULT 0'
+  },
+  guns: {
+    removed: 'INTEGER NOT NULL DEFAULT 0'
+  },
+  gun_levels: {
+    sell_value: 'INTEGER',
+    craft_station: 'TEXT',
+    craft_station_level: 'INTEGER',
+    blueprint_required: 'INTEGER NOT NULL DEFAULT 0'
+  }
+};
+
+// Create any missing tables and columns; safe to run on every start.
 function init() {
   db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+  for (const [table, columns] of Object.entries(ADDED_COLUMNS)) {
+    const existing = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name));
+    for (const [column, definition] of Object.entries(columns)) {
+      if (!existing.has(column)) {
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+      }
+    }
+  }
+  // Databases from before the integer enums keep a categories table that
+  // items.category_id references, so every enum value needs a row there.
+  const legacyCategories = db.prepare(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'categories'"
+  ).get();
+  if (legacyCategories) {
+    const insert = db.prepare('INSERT OR IGNORE INTO categories (id, name) VALUES (?, ?)');
+    for (const { id, name } of CATEGORIES) {
+      insert.run(id, name);
+    }
+  }
 }
 
 // Get all items with category info
@@ -140,6 +188,42 @@ function getRecipeByItemId(itemId) {
     ...r,
     material_category: CategoryNames[r.material_category_id] || 'Unknown'
   }));
+}
+
+// What recycling or salvaging one unit of an item yields
+function getRecyclingByItemId(itemId) {
+  return db.prepare(`
+    SELECT r.method, r.quantity, r.output_item_id, o.name AS output_name,
+           o.stack_size AS output_stack_size, o.image_path AS output_image_path
+    FROM item_recycling r
+    JOIN items o ON r.output_item_id = o.id
+    WHERE r.item_id = ?
+    ORDER BY r.method, o.name
+  `).all(itemId);
+}
+
+// Items whose recycling or salvaging yields this item, biggest yield first
+function getItemsRecyclingInto(outputItemId) {
+  return db.prepare(`
+    SELECT r.method, r.quantity, i.id, i.name, i.category_id
+    FROM item_recycling r
+    JOIN items i ON r.item_id = i.id
+    WHERE r.output_item_id = ?
+    ORDER BY r.method, r.quantity DESC, i.name
+  `).all(outputItemId).map(item => ({
+    ...item,
+    category: CategoryNames[item.category_id] || 'Unknown'
+  }));
+}
+
+// Workshop upgrades and quests that take this item
+function getItemUses(itemId) {
+  return db.prepare(`
+    SELECT kind, name, level, quantity
+    FROM item_uses
+    WHERE item_id = ?
+    ORDER BY kind DESC, name, level
+  `).all(itemId);
 }
 
 // Get all crafting materials (for dropdown) - includes all material types
@@ -376,6 +460,19 @@ function getGunLevelRecipe(gunId, level) {
   }));
 }
 
+// What recycling or salvaging a gun at one level yields
+function getGunLevelRecycling(gunId, level) {
+  return db.prepare(`
+    SELECT r.method, r.quantity, r.output_item_id, o.name AS output_name,
+           o.stack_size AS output_stack_size, o.image_path AS output_image_path
+    FROM gun_level_recycling r
+    JOIN gun_levels gl ON r.gun_level_id = gl.id
+    JOIN items o ON r.output_item_id = o.id
+    WHERE gl.gun_id = ? AND gl.level = ?
+    ORDER BY r.method, o.name
+  `).all(gunId, level);
+}
+
 // Update gun image
 function updateGunImage(id, imagePath) {
   const stmt = db.prepare('UPDATE guns SET image_path = ? WHERE id = ?');
@@ -395,6 +492,9 @@ module.exports = {
   getItemById,
   getRecipeByItemId,
   getItemsUsingMaterial,
+  getRecyclingByItemId,
+  getItemsRecyclingInto,
+  getItemUses,
   getCraftingMaterials,
   createItem,
   updateItem,
@@ -415,5 +515,6 @@ module.exports = {
   getGunByName,
   getGunLevels,
   getGunLevelRecipe,
+  getGunLevelRecycling,
   updateGunImage
 };

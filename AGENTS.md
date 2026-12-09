@@ -34,9 +34,10 @@ take precedence over this block and the foundation pages wherever they differ.
 ARC Raiders item tracker and stash planner: Express 5, EJS, and SQLite.
 `db/schema.sql` documents the tables and the integer category and rarity
 enums, `db/database.js` holds the queries, and `lib/inventory.js` decides
-whether holding crafted items or their materials takes less space. Item data
-comes from https://arcraiders.wiki/ through the scrapers in `scripts/`; pass
-`--force` to re-scrape items that already have data.
+whether holding crafted items or their materials takes less space.
+`scripts/import-game-data.js` imports item data from the ARC Raiders Wiki and
+arctracker.io into the database `ARCLAB_DB` names, else `db/arclab.db`; its
+header covers sources and options.
 
 Run the app with `npm start` at http://localhost:3000, and test the UI in
 Safari.

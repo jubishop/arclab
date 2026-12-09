@@ -15,7 +15,8 @@ the materials that make them, whichever takes fewer inventory slots.
 
 Express 5 serves EJS pages from a SQLite database through Node's built-in
 `node:sqlite`. Item data comes from the
-[ARC Raiders Wiki](https://arcraiders.wiki/).
+[ARC Raiders Wiki](https://arcraiders.wiki/), under CC BY-SA 4.0, and
+[arctracker.io](https://arctracker.io/).
 
 ## Development
 
